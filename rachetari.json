@@ -1,0 +1,79 @@
+{
+  "version": 1,
+  "kit": "0.1.0",
+  "reviewBudget": {
+    "linesPerRun": 1500,
+    "cardsPerRun": 5,
+    "minutesPerDay": 45
+  },
+  "riskPaths": {
+    "auth": [
+      "**/auth/**",
+      "**/*auth*"
+    ],
+    "personalData": [
+      "**/pii/**",
+      "**/personal-data/**",
+      "**/privacy/**"
+    ],
+    "migrations": [
+      "**/migrations/**",
+      "**/migrate/**",
+      "**/*.sql"
+    ],
+    "contracts": [
+      "**/contracts/**",
+      "**/*.proto",
+      "**/openapi.*",
+      "**/*.graphql"
+    ],
+    "ciAgentConfig": [
+      ".github/**",
+      ".claude/**",
+      "**/CLAUDE.md",
+      "**/AGENTS.md",
+      "rachetari.json"
+    ],
+    "dependencies": [
+      "**/package.json",
+      "**/pnpm-lock.yaml",
+      "**/package-lock.json",
+      "**/yarn.lock",
+      "pnpm-workspace.yaml",
+      "**/.npmrc",
+      "**/requirements*.txt",
+      "**/pyproject.toml",
+      "**/poetry.lock",
+      "**/uv.lock",
+      "**/go.mod",
+      "**/go.sum",
+      "**/Cargo.toml",
+      "**/Cargo.lock",
+      "**/Gemfile",
+      "**/Gemfile.lock"
+    ]
+  },
+  "models": {
+    "budget": "medium",
+    "roles": {
+      "planner": {
+        "model": "sonnet",
+        "effort": "high"
+      },
+      "builder": {
+        "model": "sonnet",
+        "effort": "medium"
+      },
+      "reviewer": {
+        "model": "opus",
+        "effort": "high"
+      }
+    }
+  },
+  "ci": {
+    "policy": "cheap"
+  },
+  "branches": {
+    "staging": true
+  }
+}
