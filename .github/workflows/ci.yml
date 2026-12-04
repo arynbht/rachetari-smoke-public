@@ -1,0 +1,73 @@
+# Cheap by default (kit template: node, npm). `ci` is the only required check.
+#
+# - A push to a draft PR runs nothing.
+# - A ready PR runs one Ubuntu job: secret scan, then lint, typecheck and tests.
+#   A docs-only PR stops after the secret scan.
+# - A push to develop, staging or main runs the same job (docs-only pushes run nothing).
+# - Add Windows or macOS legs and a nightly only when the repo ships on them,
+#   and run them on staging, not on every PR.
+name: CI
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review, converted_to_draft, labeled]
+  push:
+    branches: [main, staging, develop]
+    paths-ignore:
+      - "docs/**"
+      - ".changeset/**"
+      - "*.md"
+
+permissions:
+  contents: read
+
+# Superseded PR runs are cancelled. Push runs are grouped by commit, so a merge
+# never cancels the one before it.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  ci:
+    name: ci
+    # converted_to_draft only cancels the run in progress.
+    if: github.event_name != 'pull_request' || (github.event.pull_request.draft == false && github.event.action != 'converted_to_draft')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Secret scan
+        uses: gitleaks/gitleaks-action@ff98106e4c7b2bc287b24eaf42907196329070c7 # v2.3.9
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          # Organisation-owned repos need a gitleaks licence key in this secret.
+          GITLEAKS_LICENSE: ${{ secrets.GITLEAKS_LICENSE }}
+      - name: Scope
+        id: scope
+        run: |
+          docs=false
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            other=$(git diff --name-only "origin/$GITHUB_BASE_REF...HEAD" | grep -Ev '^(docs/|\.changeset/)|\.md$' || true)
+            [ -z "$other" ] && docs=true
+          fi
+          echo "docs=$docs" | tee -a "$GITHUB_OUTPUT"
+      - name: Set up Node
+        if: steps.scope.outputs.docs != 'true'
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install
+        if: steps.scope.outputs.docs != 'true'
+        timeout-minutes: 8
+        run: npm ci
+      - name: lint
+        if: steps.scope.outputs.docs != 'true'
+        run: npm run lint
+      - name: test
+        if: steps.scope.outputs.docs != 'true'
+        run: npm run test
